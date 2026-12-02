@@ -2,6 +2,12 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
+  applyCurvedArcMetricUVs,
+  applyMetricBoxUVs,
+  createBrushedMetalTextures,
+  createFrostedGlassTextures,
+} from './proceduralTextures.js';
+import {
   ENCLOSURE_H,
   GLASS_DOOR_T,
   GLASS_FIXED_T,
@@ -11,28 +17,73 @@ import {
   getProfileFinish,
 } from './showerMetrics.js';
 
-function PullHandle({ position, rotation = [0, 0, 0], matProps }) {
+function MetricBox({
+  args,
+  tileSize = 0.55,
+  material,
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+  castShadow = false,
+  receiveShadow = false,
+}) {
+  const [w, h, d] = args;
+  const geometry = useMemo(() => {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    return applyMetricBoxUVs(geo, tileSize);
+  }, [w, h, d, tileSize]);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+    };
+  }, [geometry]);
+
+  return (
+    <mesh
+      geometry={geometry}
+      material={material}
+      position={position}
+      rotation={rotation}
+      castShadow={castShadow}
+      receiveShadow={receiveShadow}
+    />
+  );
+}
+
+function PullHandle({ position, rotation = [0, 0, 0], profileMaterial }) {
   return (
     <group position={position} rotation={rotation}>
       {/* Outer handle bar */}
-      <mesh position={[0, 0, 0.028]} castShadow>
-        <boxGeometry args={[0.015, 0.22, 0.008]} />
-        <meshStandardMaterial {...matProps} />
-      </mesh>
+      <MetricBox
+        args={[0.015, 0.22, 0.008]}
+        tileSize={0.45}
+        material={profileMaterial}
+        position={[0, 0, 0.028]}
+        castShadow
+      />
       {/* Inner handle bar */}
-      <mesh position={[0, 0, -0.028]} castShadow>
-        <boxGeometry args={[0.015, 0.22, 0.008]} />
-        <meshStandardMaterial {...matProps} />
-      </mesh>
+      <MetricBox
+        args={[0.015, 0.22, 0.008]}
+        tileSize={0.45}
+        material={profileMaterial}
+        position={[0, 0, -0.028]}
+        castShadow
+      />
       {/* Top & bottom standoffs */}
-      <mesh position={[0, 0.085, 0]} castShadow>
-        <boxGeometry args={[0.012, 0.012, 0.056]} />
-        <meshStandardMaterial {...matProps} />
-      </mesh>
-      <mesh position={[0, -0.085, 0]} castShadow>
-        <boxGeometry args={[0.012, 0.012, 0.056]} />
-        <meshStandardMaterial {...matProps} />
-      </mesh>
+      <MetricBox
+        args={[0.012, 0.012, 0.056]}
+        tileSize={0.45}
+        material={profileMaterial}
+        position={[0, 0.085, 0]}
+        castShadow
+      />
+      <MetricBox
+        args={[0.012, 0.012, 0.056]}
+        tileSize={0.45}
+        material={profileMaterial}
+        position={[0, -0.085, 0]}
+        castShadow
+      />
     </group>
   );
 }
@@ -62,8 +113,8 @@ function SemicircularEnclosure({
   S,
   H,
   doorOpen,
-  matProps,
-  glassProps,
+  profileMaterial,
+  glassMaterial,
 }) {
   const animRef = useRef(doorOpen ? 1 : 0);
   const door1Ref = useRef();
@@ -81,12 +132,34 @@ function SemicircularEnclosure({
     const a4 = Math.PI / 2 - 0.015;
 
     return {
-      topRail: createCurvedArcGeometry(R - 0.016, 0.032, 0.03, 0, Math.PI / 2, 42),
-      botRail: createCurvedArcGeometry(R - 0.014, 0.028, 0.014, 0, Math.PI / 2, 42),
-      fixedBack: createCurvedArcGeometry(R - 0.008, GLASS_FIXED_T, H - 0.028, a0, a1 + 0.012, 16),
-      fixedLeft: createCurvedArcGeometry(R - 0.008, GLASS_FIXED_T, H - 0.028, a3 - 0.012, a4, 16),
-      doorBack: createCurvedArcGeometry(R + 0.004, GLASS_DOOR_T, H - 0.032, a1 - 0.012, a2 - 0.003, 18),
-      doorLeft: createCurvedArcGeometry(R + 0.004, GLASS_DOOR_T, H - 0.032, a2 + 0.003, a3 + 0.012, 18),
+      topRail: applyMetricBoxUVs(
+        createCurvedArcGeometry(R - 0.016, 0.032, 0.03, 0, Math.PI / 2, 42),
+        0.45
+      ),
+      botRail: applyMetricBoxUVs(
+        createCurvedArcGeometry(R - 0.014, 0.028, 0.014, 0, Math.PI / 2, 42),
+        0.45
+      ),
+      fixedBack: applyCurvedArcMetricUVs(
+        createCurvedArcGeometry(R - 0.008, GLASS_FIXED_T, H - 0.028, a0, a1 + 0.012, 16),
+        R,
+        0.55
+      ),
+      fixedLeft: applyCurvedArcMetricUVs(
+        createCurvedArcGeometry(R - 0.008, GLASS_FIXED_T, H - 0.028, a3 - 0.012, a4, 16),
+        R,
+        0.55
+      ),
+      doorBack: applyCurvedArcMetricUVs(
+        createCurvedArcGeometry(R + 0.004, GLASS_DOOR_T, H - 0.032, a1 - 0.012, a2 - 0.003, 18),
+        R + 0.007,
+        0.55
+      ),
+      doorLeft: applyCurvedArcMetricUVs(
+        createCurvedArcGeometry(R + 0.004, GLASS_DOOR_T, H - 0.032, a2 + 0.003, a3 + 0.012, 18),
+        R + 0.007,
+        0.55
+      ),
     };
   }, [R, H]);
 
@@ -111,51 +184,77 @@ function SemicircularEnclosure({
   return (
     <group position={[cx, 0, cz]}>
       {/* Wall profiles at back wall (a=0) and left wall (a=PI/2) */}
-      <mesh position={[R, H / 2, PROFILE_W / 2]} castShadow>
-        <boxGeometry args={[PROFILE_W, H, PROFILE_W]} />
-        <meshStandardMaterial {...matProps} />
-      </mesh>
-      <mesh position={[PROFILE_W / 2, H / 2, R]} castShadow>
-        <boxGeometry args={[PROFILE_W, H, PROFILE_W]} />
-        <meshStandardMaterial {...matProps} />
-      </mesh>
+      <MetricBox
+        args={[PROFILE_W, H, PROFILE_W]}
+        tileSize={0.45}
+        material={profileMaterial}
+        position={[R, H / 2, PROFILE_W / 2]}
+        castShadow
+      />
+      <MetricBox
+        args={[PROFILE_W, H, PROFILE_W]}
+        tileSize={0.45}
+        material={profileMaterial}
+        position={[PROFILE_W / 2, H / 2, R]}
+        castShadow
+      />
 
       {/* Curved top & bottom rails */}
-      <mesh geometry={geos.topRail} rotation={[-Math.PI / 2, 0, 0]} position={[0, H - 0.03, 0]} castShadow>
-        <meshStandardMaterial {...matProps} />
-      </mesh>
-      <mesh geometry={geos.botRail} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} castShadow>
-        <meshStandardMaterial {...matProps} />
-      </mesh>
+      <mesh
+        geometry={geos.topRail}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, H - 0.03, 0]}
+        castShadow
+        material={profileMaterial}
+      />
+      <mesh
+        geometry={geos.botRail}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0, 0]}
+        castShadow
+        material={profileMaterial}
+      />
 
       {/* 2 Curved Fixed Panels */}
-      <mesh geometry={geos.fixedBack} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.014, 0]}>
-        <meshPhysicalMaterial {...glassProps} />
-      </mesh>
-      <mesh geometry={geos.fixedLeft} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.014, 0]}>
-        <meshPhysicalMaterial {...glassProps} />
-      </mesh>
+      <mesh
+        geometry={geos.fixedBack}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.014, 0]}
+        material={glassMaterial}
+      />
+      <mesh
+        geometry={geos.fixedLeft}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.014, 0]}
+        material={glassMaterial}
+      />
 
       {/* 2 Curved Sliding Doors */}
       <group ref={door1Ref}>
-        <mesh geometry={geos.doorBack} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 0]}>
-          <meshPhysicalMaterial {...glassProps} />
-        </mesh>
+        <mesh
+          geometry={geos.doorBack}
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, 0.016, 0]}
+          material={glassMaterial}
+        />
         <PullHandle
           position={[handleR * Math.cos(ha1), 1.02, handleR * Math.sin(ha1)]}
           rotation={[0, Math.PI / 2 - ha1, 0]}
-          matProps={matProps}
+          profileMaterial={profileMaterial}
         />
       </group>
 
       <group ref={door2Ref}>
-        <mesh geometry={geos.doorLeft} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 0]}>
-          <meshPhysicalMaterial {...glassProps} />
-        </mesh>
+        <mesh
+          geometry={geos.doorLeft}
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, 0.016, 0]}
+          material={glassMaterial}
+        />
         <PullHandle
           position={[handleR * Math.cos(ha2), 1.02, handleR * Math.sin(ha2)]}
           rotation={[0, Math.PI / 2 - ha2, 0]}
-          matProps={matProps}
+          profileMaterial={profileMaterial}
         />
       </group>
     </group>
@@ -178,35 +277,123 @@ export default function ShowerEnclosure({
   const finish = useMemo(() => getProfileFinish(profileFinish), [profileFinish]);
   const glass = useMemo(() => getGlassSpec(glassType), [glassType]);
 
-  const matProps = useMemo(
-    () => ({
-      color: finish.hex,
-      metalness: finish.metalness,
-      roughness: finish.roughness,
-      envMapIntensity: 1.35,
-    }),
-    [finish]
+  const isBrushed = finish.id === 'dorado' || finish.id === 'gris';
+  const isMatte = glass.id === 'mate';
+  const isFume = glass.id === 'fume';
+
+  const brushedTextures = useMemo(
+    () =>
+      isBrushed
+        ? createBrushedMetalTextures({
+            baseRoughness: finish.roughness,
+            repeat: [1, 1],
+            seed: 441289,
+          })
+        : null,
+    [isBrushed, finish.roughness]
   );
 
-  const glassProps = useMemo(() => {
-    const isMatte = glass.id === 'mate';
-    const isFume = glass.id === 'fume';
-    return {
-      color: glass.color,
-      transmission: isMatte ? 0.52 : isFume ? 0.6 : 0.92,
-      roughness: isMatte ? 0.68 : isFume ? 0.08 : 0.04,
-      metalness: 0,
-      ior: 1.5,
-      thickness: 0.02,
-      reflectivity: 0.55,
-      clearcoat: isMatte ? 0.08 : 0.28,
-      clearcoatRoughness: isMatte ? 0.45 : 0.08,
-      envMapIntensity: 1.45,
-      attenuationColor: isFume ? '#22262a' : isMatte ? '#e2e6e8' : '#d9ecea',
-      attenuationDistance: isFume ? 0.55 : isMatte ? 0.45 : 1.8,
-      transparent: false,
+  const frostedTextures = useMemo(
+    () => (isMatte ? createFrostedGlassTextures({ repeat: [1, 1], seed: 319057 }) : null),
+    [isMatte]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (brushedTextures) brushedTextures.dispose();
     };
-  }, [glass]);
+  }, [brushedTextures]);
+
+  useEffect(() => {
+    return () => {
+      if (frostedTextures) frostedTextures.dispose();
+    };
+  }, [frostedTextures]);
+
+  const profileMaterial = useMemo(() => {
+    const envIntensity =
+      finish.id === 'negro' ? 0.95 : finish.id === 'cromo' ? 1.45 : 1.25;
+    const mat = new THREE.MeshStandardMaterial({
+      color: finish.hex,
+      metalness: finish.metalness,
+      roughness: isBrushed ? 1.0 : finish.roughness,
+      envMapIntensity: envIntensity,
+    });
+    if (brushedTextures) {
+      mat.normalMap = brushedTextures.normalMap;
+      mat.normalScale = new THREE.Vector2(0.06, 0.06);
+      mat.roughnessMap = brushedTextures.roughnessMap;
+    }
+    return mat;
+  }, [finish, isBrushed, brushedTextures]);
+
+  const glassMaterial = useMemo(() => {
+    if (isMatte) {
+      return new THREE.MeshPhysicalMaterial({
+        color: '#eef2f3',
+        transmission: 0.76,
+        roughness: 1.0,
+        roughnessMap: frostedTextures?.roughnessMap || null,
+        normalMap: frostedTextures?.normalMap || null,
+        normalScale: new THREE.Vector2(0.03, 0.03),
+        metalness: 0,
+        ior: 1.52,
+        thickness: 0.012,
+        clearcoat: 0.06,
+        clearcoatRoughness: 0.14,
+        attenuationColor: new THREE.Color('#e4eae8'),
+        attenuationDistance: 0.38,
+        envMapIntensity: 0.8,
+        transparent: false,
+      });
+    }
+
+    if (isFume) {
+      return new THREE.MeshPhysicalMaterial({
+        color: '#9aa0a6',
+        transmission: 0.72,
+        roughness: 0.025,
+        metalness: 0,
+        ior: 1.52,
+        thickness: 0.008,
+        clearcoat: 0,
+        specularIntensity: 0.95,
+        specularColor: new THREE.Color('#ffffff'),
+        attenuationColor: new THREE.Color('#1f2328'),
+        attenuationDistance: 0.035,
+        envMapIntensity: 1.35,
+        transparent: false,
+      });
+    }
+
+    return new THREE.MeshPhysicalMaterial({
+      color: '#ffffff',
+      transmission: 0.96,
+      roughness: 0.015,
+      metalness: 0,
+      ior: 1.52,
+      thickness: 0.008,
+      clearcoat: 0,
+      specularIntensity: 0.9,
+      specularColor: new THREE.Color('#ffffff'),
+      attenuationColor: new THREE.Color('#d4ebe6'),
+      attenuationDistance: 0.75,
+      envMapIntensity: 1.15,
+      transparent: false,
+    });
+  }, [isMatte, isFume, frostedTextures]);
+
+  useEffect(() => {
+    return () => {
+      profileMaterial.dispose();
+    };
+  }, [profileMaterial]);
+
+  useEffect(() => {
+    return () => {
+      glassMaterial.dispose();
+    };
+  }, [glassMaterial]);
 
   const animRef = useRef(doorOpen ? 1 : 0);
   const hingedRef = useRef();
@@ -262,15 +449,21 @@ export default function ShowerEnclosure({
       {layout === 'fijo' && (
         <group>
           {/* Left wall profile */}
-          <mesh position={[-L / 2 + PROFILE_W / 2, H / 2, zF]} castShadow>
-            <boxGeometry args={[PROFILE_W, H, PROFILE_W]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
+          <MetricBox
+            args={[PROFILE_W, H, PROFILE_W]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[-L / 2 + PROFILE_W / 2, H / 2, zF]}
+            castShadow
+          />
           {/* Bottom U-channel */}
-          <mesh position={[-L / 2 + fijoPanelWidthM / 2, 0.008, zF]} castShadow>
-            <boxGeometry args={[fijoPanelWidthM, 0.016, 0.018]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
+          <MetricBox
+            args={[fijoPanelWidthM, 0.016, 0.018]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[-L / 2 + fijoPanelWidthM / 2, 0.008, zF]}
+            castShadow
+          />
           {/* Fixed glass panel */}
           {(() => {
             const glassW = Math.max(0.25, fijoPanelWidthM - PROFILE_W * 0.6);
@@ -279,26 +472,36 @@ export default function ShowerEnclosure({
             const barLen = Math.max(0.25, D - 0.015);
             return (
               <>
-                <mesh position={[gx, H / 2 + 0.004, zF]} castShadow>
-                  <boxGeometry args={[glassW, H - 0.016, GLASS_FIXED_T]} />
-                  <meshPhysicalMaterial {...glassProps} />
-                </mesh>
+                <MetricBox
+                  args={[glassW, H - 0.016, GLASS_FIXED_T]}
+                  tileSize={0.55}
+                  material={glassMaterial}
+                  position={[gx, H / 2 + 0.004, zF]}
+                />
                 {/* Top stabilizer bar to back wall */}
                 <group position={[barX, H - 0.032, (zF - D / 2) / 2]}>
-                  <mesh castShadow>
-                    <boxGeometry args={[0.014, 0.014, barLen]} />
-                    <meshStandardMaterial {...matProps} />
-                  </mesh>
+                  <MetricBox
+                    args={[0.014, 0.014, barLen]}
+                    tileSize={0.45}
+                    material={profileMaterial}
+                    castShadow
+                  />
                   {/* Back wall flange */}
-                  <mesh position={[0, 0, -barLen / 2 + 0.004]} castShadow>
-                    <boxGeometry args={[0.032, 0.032, 0.008]} />
-                    <meshStandardMaterial {...matProps} />
-                  </mesh>
+                  <MetricBox
+                    args={[0.032, 0.032, 0.008]}
+                    tileSize={0.45}
+                    material={profileMaterial}
+                    position={[0, 0, -barLen / 2 + 0.004]}
+                    castShadow
+                  />
                   {/* Glass clamp */}
-                  <mesh position={[0, 0, barLen / 2]} castShadow>
-                    <boxGeometry args={[0.026, 0.026, 0.022]} />
-                    <meshStandardMaterial {...matProps} />
-                  </mesh>
+                  <MetricBox
+                    args={[0.026, 0.026, 0.022]}
+                    tileSize={0.45}
+                    material={profileMaterial}
+                    position={[0, 0, barLen / 2]}
+                    castShadow
+                  />
                 </group>
               </>
             );
@@ -310,38 +513,55 @@ export default function ShowerEnclosure({
       {layout === 'frontal1' && isHinged && (
         <group>
           {/* Left & Right wall profiles */}
-          <mesh position={[-L / 2 + PROFILE_W / 2, H / 2, zF]} castShadow>
-            <boxGeometry args={[PROFILE_W, H, PROFILE_W]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[L / 2 - PROFILE_W / 2, H / 2, zF]} castShadow>
-            <boxGeometry args={[PROFILE_W, H, PROFILE_W]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
+          <MetricBox
+            args={[PROFILE_W, H, PROFILE_W]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[-L / 2 + PROFILE_W / 2, H / 2, zF]}
+            castShadow
+          />
+          <MetricBox
+            args={[PROFILE_W, H, PROFILE_W]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[L / 2 - PROFILE_W / 2, H / 2, zF]}
+            castShadow
+          />
           {/* Minimal bottom water-seal strip */}
-          <mesh position={[0, 0.005, zF]} castShadow>
-            <boxGeometry args={[L - PROFILE_W * 2, 0.01, 0.018]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
+          <MetricBox
+            args={[L - PROFILE_W * 2, 0.01, 0.018]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[0, 0.005, zF]}
+            castShadow
+          />
           {/* Hinged door pivot */}
           {(() => {
             const doorW = Math.max(0.35, L - PROFILE_W * 2 - 0.006);
             return (
               <group ref={hingedRef} position={[-L / 2 + PROFILE_W, 0, zF]}>
-                <mesh position={[doorW / 2 + 0.003, H / 2 + 0.004, 0]} castShadow>
-                  <boxGeometry args={[doorW, H - 0.024, GLASS_DOOR_T]} />
-                  <meshPhysicalMaterial {...glassProps} />
-                </mesh>
+                <MetricBox
+                  args={[doorW, H - 0.024, GLASS_DOOR_T]}
+                  tileSize={0.55}
+                  material={glassMaterial}
+                  position={[doorW / 2 + 0.003, H / 2 + 0.004, 0]}
+                />
                 {/* Top & bottom pivot hinges */}
-                <mesh position={[0.012, 0.34, 0]} castShadow>
-                  <boxGeometry args={[0.026, 0.068, 0.022]} />
-                  <meshStandardMaterial {...matProps} />
-                </mesh>
-                <mesh position={[0.012, H - 0.34, 0]} castShadow>
-                  <boxGeometry args={[0.026, 0.068, 0.022]} />
-                  <meshStandardMaterial {...matProps} />
-                </mesh>
-                <PullHandle position={[doorW - 0.06, 1.02, 0]} matProps={matProps} />
+                <MetricBox
+                  args={[0.026, 0.068, 0.022]}
+                  tileSize={0.45}
+                  material={profileMaterial}
+                  position={[0.012, 0.34, 0]}
+                  castShadow
+                />
+                <MetricBox
+                  args={[0.026, 0.068, 0.022]}
+                  tileSize={0.45}
+                  material={profileMaterial}
+                  position={[0.012, H - 0.34, 0]}
+                  castShadow
+                />
+                <PullHandle position={[doorW - 0.06, 1.02, 0]} profileMaterial={profileMaterial} />
               </group>
             );
           })()}
@@ -351,23 +571,35 @@ export default function ShowerEnclosure({
       {/* 2B. FRONTAL 1 SLIDING (Benares / Mumbai, >= 96 cm) */}
       {layout === 'frontal1' && !isHinged && (
         <group>
-          <mesh position={[-L / 2 + PROFILE_W / 2, H / 2, zF]} castShadow>
-            <boxGeometry args={[PROFILE_W, H, PROFILE_W + 0.008]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[L / 2 - PROFILE_W / 2, H / 2, zF]} castShadow>
-            <boxGeometry args={[PROFILE_W, H, PROFILE_W + 0.008]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
+          <MetricBox
+            args={[PROFILE_W, H, PROFILE_W + 0.008]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[-L / 2 + PROFILE_W / 2, H / 2, zF]}
+            castShadow
+          />
+          <MetricBox
+            args={[PROFILE_W, H, PROFILE_W + 0.008]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[L / 2 - PROFILE_W / 2, H / 2, zF]}
+            castShadow
+          />
           {/* Top & bottom rails */}
-          <mesh position={[0, H - 0.015, zF]} castShadow>
-            <boxGeometry args={[L - PROFILE_W * 2, 0.03, 0.034]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[0, 0.007, zF]} castShadow>
-            <boxGeometry args={[L - PROFILE_W * 2, 0.014, 0.03]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
+          <MetricBox
+            args={[L - PROFILE_W * 2, 0.03, 0.034]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[0, H - 0.015, zF]}
+            castShadow
+          />
+          <MetricBox
+            args={[L - PROFILE_W * 2, 0.014, 0.03]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[0, 0.007, zF]}
+            castShadow
+          />
 
           {(() => {
             const fixedW = L * 0.5 - 0.012;
@@ -376,28 +608,38 @@ export default function ShowerEnclosure({
             const doorBaseX = L / 2 - PROFILE_W * 0.75 - doorW / 2;
             return (
               <>
-                <mesh position={[fixedX, H / 2, zF - 0.009]} castShadow>
-                  <boxGeometry args={[fixedW, H - 0.036, GLASS_FIXED_T]} />
-                  <meshPhysicalMaterial {...glassProps} />
-                </mesh>
+                <MetricBox
+                  args={[fixedW, H - 0.036, GLASS_FIXED_T]}
+                  tileSize={0.55}
+                  material={glassMaterial}
+                  position={[fixedX, H / 2, zF - 0.009]}
+                />
                 <group ref={slideSingleRef}>
-                  <mesh position={[doorBaseX, H / 2, zF + 0.008]} castShadow>
-                    <boxGeometry args={[doorW, H - 0.038, GLASS_DOOR_T]} />
-                    <meshPhysicalMaterial {...glassProps} />
-                  </mesh>
+                  <MetricBox
+                    args={[doorW, H - 0.038, GLASS_DOOR_T]}
+                    tileSize={0.55}
+                    material={glassMaterial}
+                    position={[doorBaseX, H / 2, zF + 0.008]}
+                  />
                   <PullHandle
                     position={[doorBaseX + doorW / 2 - 0.068, 1.02, zF + 0.008]}
-                    matProps={matProps}
+                    profileMaterial={profileMaterial}
                   />
                   {/* Bottom roller glides */}
-                  <mesh position={[doorBaseX - doorW / 2 + 0.08, 0.018, zF + 0.008]} castShadow>
-                    <boxGeometry args={[0.022, 0.016, 0.014]} />
-                    <meshStandardMaterial {...matProps} />
-                  </mesh>
-                  <mesh position={[doorBaseX + doorW / 2 - 0.08, 0.018, zF + 0.008]} castShadow>
-                    <boxGeometry args={[0.022, 0.016, 0.014]} />
-                    <meshStandardMaterial {...matProps} />
-                  </mesh>
+                  <MetricBox
+                    args={[0.022, 0.016, 0.014]}
+                    tileSize={0.45}
+                    material={profileMaterial}
+                    position={[doorBaseX - doorW / 2 + 0.08, 0.018, zF + 0.008]}
+                    castShadow
+                  />
+                  <MetricBox
+                    args={[0.022, 0.016, 0.014]}
+                    tileSize={0.45}
+                    material={profileMaterial}
+                    position={[doorBaseX + doorW / 2 - 0.08, 0.018, zF + 0.008]}
+                    castShadow
+                  />
                 </group>
               </>
             );
@@ -408,22 +650,34 @@ export default function ShowerEnclosure({
       {/* 3. FRONTAL 2 (Surat / Kanpur: 2 outer fixed + 2 central sliding) */}
       {layout === 'frontal2' && (
         <group>
-          <mesh position={[-L / 2 + PROFILE_W / 2, H / 2, zF]} castShadow>
-            <boxGeometry args={[PROFILE_W, H, PROFILE_W + 0.008]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[L / 2 - PROFILE_W / 2, H / 2, zF]} castShadow>
-            <boxGeometry args={[PROFILE_W, H, PROFILE_W + 0.008]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[0, H - 0.015, zF]} castShadow>
-            <boxGeometry args={[L - PROFILE_W * 2, 0.03, 0.034]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[0, 0.007, zF]} castShadow>
-            <boxGeometry args={[L - PROFILE_W * 2, 0.014, 0.03]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
+          <MetricBox
+            args={[PROFILE_W, H, PROFILE_W + 0.008]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[-L / 2 + PROFILE_W / 2, H / 2, zF]}
+            castShadow
+          />
+          <MetricBox
+            args={[PROFILE_W, H, PROFILE_W + 0.008]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[L / 2 - PROFILE_W / 2, H / 2, zF]}
+            castShadow
+          />
+          <MetricBox
+            args={[L - PROFILE_W * 2, 0.03, 0.034]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[0, H - 0.015, zF]}
+            castShadow
+          />
+          <MetricBox
+            args={[L - PROFILE_W * 2, 0.014, 0.03]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[0, 0.007, zF]}
+            castShadow
+          />
 
           {(() => {
             const fixedW = L * 0.25 - 0.01;
@@ -434,34 +688,42 @@ export default function ShowerEnclosure({
             const rightDoorX = doorW / 2 - 0.002;
             return (
               <>
-                <mesh position={[leftFixedX, H / 2, zF - 0.009]} castShadow>
-                  <boxGeometry args={[fixedW, H - 0.036, GLASS_FIXED_T]} />
-                  <meshPhysicalMaterial {...glassProps} />
-                </mesh>
-                <mesh position={[rightFixedX, H / 2, zF - 0.009]} castShadow>
-                  <boxGeometry args={[fixedW, H - 0.036, GLASS_FIXED_T]} />
-                  <meshPhysicalMaterial {...glassProps} />
-                </mesh>
+                <MetricBox
+                  args={[fixedW, H - 0.036, GLASS_FIXED_T]}
+                  tileSize={0.55}
+                  material={glassMaterial}
+                  position={[leftFixedX, H / 2, zF - 0.009]}
+                />
+                <MetricBox
+                  args={[fixedW, H - 0.036, GLASS_FIXED_T]}
+                  tileSize={0.55}
+                  material={glassMaterial}
+                  position={[rightFixedX, H / 2, zF - 0.009]}
+                />
 
                 <group ref={slideF2LeftRef}>
-                  <mesh position={[leftDoorX, H / 2, zF + 0.008]} castShadow>
-                    <boxGeometry args={[doorW, H - 0.038, GLASS_DOOR_T]} />
-                    <meshPhysicalMaterial {...glassProps} />
-                  </mesh>
+                  <MetricBox
+                    args={[doorW, H - 0.038, GLASS_DOOR_T]}
+                    tileSize={0.55}
+                    material={glassMaterial}
+                    position={[leftDoorX, H / 2, zF + 0.008]}
+                  />
                   <PullHandle
                     position={[leftDoorX + doorW / 2 - 0.055, 1.02, zF + 0.008]}
-                    matProps={matProps}
+                    profileMaterial={profileMaterial}
                   />
                 </group>
 
                 <group ref={slideF2RightRef}>
-                  <mesh position={[rightDoorX, H / 2, zF + 0.008]} castShadow>
-                    <boxGeometry args={[doorW, H - 0.038, GLASS_DOOR_T]} />
-                    <meshPhysicalMaterial {...glassProps} />
-                  </mesh>
+                  <MetricBox
+                    args={[doorW, H - 0.038, GLASS_DOOR_T]}
+                    tileSize={0.55}
+                    material={glassMaterial}
+                    position={[rightDoorX, H / 2, zF + 0.008]}
+                  />
                   <PullHandle
                     position={[rightDoorX - doorW / 2 + 0.055, 1.02, zF + 0.008]}
-                    matProps={matProps}
+                    profileMaterial={profileMaterial}
                   />
                 </group>
               </>
@@ -476,8 +738,8 @@ export default function ShowerEnclosure({
           S={L}
           H={H}
           doorOpen={doorOpen}
-          matProps={matProps}
-          glassProps={glassProps}
+          profileMaterial={profileMaterial}
+          glassMaterial={glassMaterial}
         />
       )}
 
@@ -485,32 +747,50 @@ export default function ShowerEnclosure({
       {layout === 'angular' && !isSemicircular && angularMode === 'esquina' && (
         <group>
           {/* Wall profiles */}
-          <mesh position={[-L / 2 + PROFILE_W / 2, H / 2, zF]} castShadow>
-            <boxGeometry args={[PROFILE_W, H, PROFILE_W + 0.008]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[xR, H / 2, -D / 2 + PROFILE_W / 2]} castShadow>
-            <boxGeometry args={[PROFILE_W + 0.008, H, PROFILE_W]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
+          <MetricBox
+            args={[PROFILE_W, H, PROFILE_W + 0.008]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[-L / 2 + PROFILE_W / 2, H / 2, zF]}
+            castShadow
+          />
+          <MetricBox
+            args={[PROFILE_W + 0.008, H, PROFILE_W]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[xR, H / 2, -D / 2 + PROFILE_W / 2]}
+            castShadow
+          />
 
           {/* Front & Right L-rails */}
-          <mesh position={[0, H - 0.015, zF]} castShadow>
-            <boxGeometry args={[L - PROFILE_W * 0.5, 0.03, 0.034]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[xR, H - 0.015, 0]} castShadow>
-            <boxGeometry args={[0.034, 0.03, D - PROFILE_W * 0.5]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[0, 0.007, zF]} castShadow>
-            <boxGeometry args={[L - PROFILE_W * 0.5, 0.014, 0.03]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[xR, 0.007, 0]} castShadow>
-            <boxGeometry args={[0.03, 0.014, D - PROFILE_W * 0.5]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
+          <MetricBox
+            args={[L - PROFILE_W * 0.5, 0.03, 0.034]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[0, H - 0.015, zF]}
+            castShadow
+          />
+          <MetricBox
+            args={[0.034, 0.03, D - PROFILE_W * 0.5]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[xR, H - 0.015, 0]}
+            castShadow
+          />
+          <MetricBox
+            args={[L - PROFILE_W * 0.5, 0.014, 0.03]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[0, 0.007, zF]}
+            castShadow
+          />
+          <MetricBox
+            args={[0.03, 0.014, D - PROFILE_W * 0.5]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[xR, 0.007, 0]}
+            castShadow
+          />
 
           {(() => {
             const frontFixedW = L * 0.5 - 0.01;
@@ -526,35 +806,43 @@ export default function ShowerEnclosure({
             return (
               <>
                 {/* Front Fixed & Sliding Door */}
-                <mesh position={[frontFixedX, H / 2, zF - 0.009]} castShadow>
-                  <boxGeometry args={[frontFixedW, H - 0.036, GLASS_FIXED_T]} />
-                  <meshPhysicalMaterial {...glassProps} />
-                </mesh>
+                <MetricBox
+                  args={[frontFixedW, H - 0.036, GLASS_FIXED_T]}
+                  tileSize={0.55}
+                  material={glassMaterial}
+                  position={[frontFixedX, H / 2, zF - 0.009]}
+                />
                 <group ref={angFrontDoorRef}>
-                  <mesh position={[frontDoorBaseX, H / 2, zF + 0.008]} castShadow>
-                    <boxGeometry args={[frontDoorW, H - 0.038, GLASS_DOOR_T]} />
-                    <meshPhysicalMaterial {...glassProps} />
-                  </mesh>
+                  <MetricBox
+                    args={[frontDoorW, H - 0.038, GLASS_DOOR_T]}
+                    tileSize={0.55}
+                    material={glassMaterial}
+                    position={[frontDoorBaseX, H / 2, zF + 0.008]}
+                  />
                   <PullHandle
                     position={[xR - 0.068, 1.02, zF + 0.008]}
-                    matProps={matProps}
+                    profileMaterial={profileMaterial}
                   />
                 </group>
 
                 {/* Right Side Fixed & Sliding Door */}
-                <mesh position={[xR - 0.009, H / 2, sideFixedZ]} castShadow>
-                  <boxGeometry args={[GLASS_FIXED_T, H - 0.036, sideFixedW]} />
-                  <meshPhysicalMaterial {...glassProps} />
-                </mesh>
+                <MetricBox
+                  args={[GLASS_FIXED_T, H - 0.036, sideFixedW]}
+                  tileSize={0.55}
+                  material={glassMaterial}
+                  position={[xR - 0.009, H / 2, sideFixedZ]}
+                />
                 <group ref={angSideDoorRef}>
-                  <mesh position={[xR + 0.008, H / 2, sideDoorBaseZ]} castShadow>
-                    <boxGeometry args={[GLASS_DOOR_T, H - 0.038, sideDoorW]} />
-                    <meshPhysicalMaterial {...glassProps} />
-                  </mesh>
+                  <MetricBox
+                    args={[GLASS_DOOR_T, H - 0.038, sideDoorW]}
+                    tileSize={0.55}
+                    material={glassMaterial}
+                    position={[xR + 0.008, H / 2, sideDoorBaseZ]}
+                  />
                   <PullHandle
                     position={[xR + 0.008, 1.02, zF - 0.068]}
                     rotation={[0, Math.PI / 2, 0]}
-                    matProps={matProps}
+                    profileMaterial={profileMaterial}
                   />
                 </group>
               </>
@@ -567,38 +855,58 @@ export default function ShowerEnclosure({
       {layout === 'angular' && !isSemicircular && angularMode === 'lateral_fijo' && (
         <group>
           {/* Left-front wall profile, back-right wall profile, and corner post */}
-          <mesh position={[-L / 2 + PROFILE_W / 2, H / 2, zF]} castShadow>
-            <boxGeometry args={[PROFILE_W, H, PROFILE_W + 0.008]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[xR, H / 2, -D / 2 + PROFILE_W / 2]} castShadow>
-            <boxGeometry args={[PROFILE_W, H, PROFILE_W]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[xR, H / 2, zF]} castShadow>
-            <boxGeometry args={[PROFILE_W + 0.006, H, PROFILE_W + 0.006]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
+          <MetricBox
+            args={[PROFILE_W, H, PROFILE_W + 0.008]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[-L / 2 + PROFILE_W / 2, H / 2, zF]}
+            castShadow
+          />
+          <MetricBox
+            args={[PROFILE_W, H, PROFILE_W]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[xR, H / 2, -D / 2 + PROFILE_W / 2]}
+            castShadow
+          />
+          <MetricBox
+            args={[PROFILE_W + 0.006, H, PROFILE_W + 0.006]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[xR, H / 2, zF]}
+            castShadow
+          />
 
           {/* Front top/bottom rails & right bottom channel */}
-          <mesh position={[0, H - 0.015, zF]} castShadow>
-            <boxGeometry args={[L - PROFILE_W * 0.5, 0.03, 0.034]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[0, 0.007, zF]} castShadow>
-            <boxGeometry args={[L - PROFILE_W * 0.5, 0.014, 0.03]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          <mesh position={[xR, 0.008, 0]} castShadow>
-            <boxGeometry args={[0.018, 0.016, D - PROFILE_W]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
+          <MetricBox
+            args={[L - PROFILE_W * 0.5, 0.03, 0.034]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[0, H - 0.015, zF]}
+            castShadow
+          />
+          <MetricBox
+            args={[L - PROFILE_W * 0.5, 0.014, 0.03]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[0, 0.007, zF]}
+            castShadow
+          />
+          <MetricBox
+            args={[0.018, 0.016, D - PROFILE_W]}
+            tileSize={0.45}
+            material={profileMaterial}
+            position={[xR, 0.008, 0]}
+            castShadow
+          />
 
           {/* Right full-depth fixed panel */}
-          <mesh position={[xR, H / 2, -0.005]} castShadow>
-            <boxGeometry args={[GLASS_FIXED_T, H - 0.024, D - PROFILE_W * 1.4]} />
-            <meshPhysicalMaterial {...glassProps} />
-          </mesh>
+          <MetricBox
+            args={[GLASS_FIXED_T, H - 0.024, D - PROFILE_W * 1.4]}
+            tileSize={0.55}
+            material={glassMaterial}
+            position={[xR, H / 2, -0.005]}
+          />
 
           {(() => {
             const fixedW = L * 0.5 - 0.012;
@@ -607,18 +915,22 @@ export default function ShowerEnclosure({
             const doorBaseX = xR - PROFILE_W * 0.45 - doorW / 2;
             return (
               <>
-                <mesh position={[fixedX, H / 2, zF - 0.009]} castShadow>
-                  <boxGeometry args={[fixedW, H - 0.036, GLASS_FIXED_T]} />
-                  <meshPhysicalMaterial {...glassProps} />
-                </mesh>
+                <MetricBox
+                  args={[fixedW, H - 0.036, GLASS_FIXED_T]}
+                  tileSize={0.55}
+                  material={glassMaterial}
+                  position={[fixedX, H / 2, zF - 0.009]}
+                />
                 <group ref={angLatDoorRef}>
-                  <mesh position={[doorBaseX, H / 2, zF + 0.008]} castShadow>
-                    <boxGeometry args={[doorW, H - 0.038, GLASS_DOOR_T]} />
-                    <meshPhysicalMaterial {...glassProps} />
-                  </mesh>
+                  <MetricBox
+                    args={[doorW, H - 0.038, GLASS_DOOR_T]}
+                    tileSize={0.55}
+                    material={glassMaterial}
+                    position={[doorBaseX, H / 2, zF + 0.008]}
+                  />
                   <PullHandle
                     position={[doorBaseX + doorW / 2 - 0.068, 1.02, zF + 0.008]}
-                    matProps={matProps}
+                    profileMaterial={profileMaterial}
                   />
                 </group>
               </>

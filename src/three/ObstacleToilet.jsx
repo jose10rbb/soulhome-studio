@@ -128,7 +128,12 @@ export default function ObstacleToilet({
           {/* Architectural low concealed-cistern wall plinth */}
           <mesh position={[0, 0.56, plinthZ]} castShadow receiveShadow>
             <boxGeometry args={[0.58, 1.12, 0.18]} />
-            <meshStandardMaterial color="#DFD5C6" roughness={0.86} metalness={0.02} />
+            <meshStandardMaterial
+              color="#D1C3AE"
+              roughness={0.9}
+              metalness={0.0}
+              envMapIntensity={0.35}
+            />
           </mesh>
 
           {/* Dual-flush minimalist actuator plate matching profile finish */}
@@ -139,6 +144,9 @@ export default function ObstacleToilet({
                 color={finish.hex}
                 metalness={finish.metalness}
                 roughness={finish.roughness}
+                envMapIntensity={
+                  finish.id === 'negro' ? 0.95 : finish.id === 'cromo' ? 1.45 : 1.25
+                }
               />
             </mesh>
             <mesh position={[-0.03, 0, -0.004]}>

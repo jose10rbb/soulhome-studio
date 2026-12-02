@@ -6,30 +6,30 @@
     "trayHasLegs": false
   },
   "profileFinishes": [
-    { "id": "negro", "hex": "#161616", "metalness": 0.25, "roughness": 0.55 },
-    { "id": "cromo", "hex": "#d9dde0", "metalness": 0.95, "roughness": 0.12 },
-    { "id": "dorado", "hex": "#c6a352", "metalness": 0.92, "roughness": 0.22 },
-    { "id": "gris", "hex": "#72767a", "metalness": 0.85, "roughness": 0.35 }
+    { "id": "negro", "hex": "#1a1a1c", "metalness": 0.28, "roughness": 0.46 },
+    { "id": "cromo", "hex": "#e4e7ea", "metalness": 0.98, "roughness": 0.07 },
+    { "id": "dorado", "hex": "#c9a65b", "metalness": 0.92, "roughness": 0.26 },
+    { "id": "gris", "hex": "#787d82", "metalness": 0.88, "roughness": 0.30 }
   ],
   "glassTypes": [
-    { "id": "any", "transmission": 0.9, "roughness": 0.05, "color": "#eef6f5", "opacity": 0.32 },
-    { "id": "incoloro", "transmission": 0.92, "roughness": 0.04, "color": "#eef6f5", "opacity": 0.28 },
-    { "id": "mate", "transmission": 0.55, "roughness": 0.65, "color": "#e8ecee", "opacity": 0.78 },
-    { "id": "fume", "transmission": 0.65, "roughness": 0.08, "color": "#3c4045", "opacity": 0.62 }
+    { "id": "any", "transmission": 0.96, "roughness": 0.015, "color": "#ffffff", "opacity": 1 },
+    { "id": "incoloro", "transmission": 0.96, "roughness": 0.015, "color": "#ffffff", "opacity": 1 },
+    { "id": "mate", "transmission": 0.76, "roughness": 0.52, "color": "#eef2f3", "opacity": 1 },
+    { "id": "fume", "transmission": 0.72, "roughness": 0.025, "color": "#9aa0a6", "opacity": 1 }
   ],
   "trayColors": [
-    { "slug": "blanco", "label": "Blanco", "hex": "#f6f6f3" },
-    { "slug": "blanco-roto", "label": "Blanco Roto", "hex": "#ece7dc" },
-    { "slug": "crema", "label": "Crema", "hex": "#e2d4bc" },
-    { "slug": "arena", "label": "Arena", "hex": "#d2bfa2" },
-    { "slug": "beige", "label": "Beige", "hex": "#c4b094" },
-    { "slug": "gris-claro", "label": "Gris claro", "hex": "#c8cbce" },
-    { "slug": "gris", "label": "Gris", "hex": "#8e9296" },
-    { "slug": "gris-oscuro", "label": "Gris oscuro", "hex": "#4e5257" },
-    { "slug": "antracita", "label": "Antracita", "hex": "#2f3235" },
-    { "slug": "negro", "label": "Negro", "hex": "#181818" },
-    { "slug": "moka", "label": "Moka", "hex": "#7a6252" },
-    { "slug": "marron-chocolate", "label": "Marrón chocolate", "hex": "#4a3528" }
+    { "slug": "blanco", "label": "Blanco", "hex": "#f4f3ef" },
+    { "slug": "blanco-roto", "label": "Blanco Roto", "hex": "#eae4d8" },
+    { "slug": "crema", "label": "Crema", "hex": "#dfd0b6" },
+    { "slug": "arena", "label": "Arena", "hex": "#cdb89a" },
+    { "slug": "beige", "label": "Beige", "hex": "#bfa88a" },
+    { "slug": "gris-claro", "label": "Gris claro", "hex": "#bfc4c9" },
+    { "slug": "gris", "label": "Gris", "hex": "#7d8389" },
+    { "slug": "gris-oscuro", "label": "Gris oscuro", "hex": "#45494e" },
+    { "slug": "antracita", "label": "Antracita", "hex": "#292c30" },
+    { "slug": "negro", "label": "Negro", "hex": "#141517" },
+    { "slug": "moka", "label": "Moka", "hex": "#775f4f" },
+    { "slug": "marron-chocolate", "label": "Marrón chocolate", "hex": "#483326" }
   ],
   "openingMechanics": {
     "fijo": { "minCm": 60, "maxCm": 180, "models": ["PUNE", "PUNE MATE", "PUNEFUMÉ", "NIZA"], "supportsHingedReturn": true },
