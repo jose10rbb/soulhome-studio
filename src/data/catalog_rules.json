@@ -1,0 +1,43 @@
+{
+  "dimensions": {
+    "enclosureHeightCm": 200,
+    "trayThicknessCm": 3,
+    "trayDrainType": "hidden_linear",
+    "trayHasLegs": false
+  },
+  "profileFinishes": [
+    { "id": "negro", "hex": "#161616", "metalness": 0.25, "roughness": 0.55 },
+    { "id": "cromo", "hex": "#d9dde0", "metalness": 0.95, "roughness": 0.12 },
+    { "id": "dorado", "hex": "#c6a352", "metalness": 0.92, "roughness": 0.22 },
+    { "id": "gris", "hex": "#72767a", "metalness": 0.85, "roughness": 0.35 }
+  ],
+  "glassTypes": [
+    { "id": "any", "transmission": 0.9, "roughness": 0.05, "color": "#eef6f5", "opacity": 0.32 },
+    { "id": "incoloro", "transmission": 0.92, "roughness": 0.04, "color": "#eef6f5", "opacity": 0.28 },
+    { "id": "mate", "transmission": 0.55, "roughness": 0.65, "color": "#e8ecee", "opacity": 0.78 },
+    { "id": "fume", "transmission": 0.65, "roughness": 0.08, "color": "#3c4045", "opacity": 0.62 }
+  ],
+  "trayColors": [
+    { "slug": "blanco", "label": "Blanco", "hex": "#f6f6f3" },
+    { "slug": "blanco-roto", "label": "Blanco Roto", "hex": "#ece7dc" },
+    { "slug": "crema", "label": "Crema", "hex": "#e2d4bc" },
+    { "slug": "arena", "label": "Arena", "hex": "#d2bfa2" },
+    { "slug": "beige", "label": "Beige", "hex": "#c4b094" },
+    { "slug": "gris-claro", "label": "Gris claro", "hex": "#c8cbce" },
+    { "slug": "gris", "label": "Gris", "hex": "#8e9296" },
+    { "slug": "gris-oscuro", "label": "Gris oscuro", "hex": "#4e5257" },
+    { "slug": "antracita", "label": "Antracita", "hex": "#2f3235" },
+    { "slug": "negro", "label": "Negro", "hex": "#181818" },
+    { "slug": "moka", "label": "Moka", "hex": "#7a6252" },
+    { "slug": "marron-chocolate", "label": "Marrón chocolate", "hex": "#4a3528" }
+  ],
+  "openingMechanics": {
+    "fijo": { "minCm": 60, "maxCm": 180, "models": ["PUNE", "PUNE MATE", "PUNEFUMÉ", "NIZA"], "supportsHingedReturn": true },
+    "frontal1_abatible": { "minCm": 56, "maxCm": 93, "models": ["PANAJI NEGRO", "PANAJI PLATA"], "swingOutCm": 65 },
+    "frontal1_corredera": { "minCm": 97, "maxCm": 173, "models": ["BENARES", "MUMBAI", "DUBAI"] },
+    "frontal2": { "minCm": 139, "maxCm": 203, "models": ["SURAT", "KANPUR"] },
+    "angular_esquina": { "frontMin": 67.5, "frontMax": 170, "sideMin": 67.5, "sideMax": 100, "models": ["AGRA", "INDORE"] },
+    "angular_lateral_fijo": { "frontMin": 97.5, "frontMax": 172.5, "sideMin": 67.5, "sideMax": 90, "models": ["BENARÉS ANGULAR", "MUMBAI ANGULAR"] },
+    "semicircular": { "sizes": [80, 90], "models": ["SINTRA"] }
+  }
+}
